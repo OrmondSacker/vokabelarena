@@ -1,7 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const end = 46;
-const fields = {
+const baseEnd = 46;
+const baseFields = {
   0:['start','Start'], 3:['card','Aktionskarte'], 6:['boost','+3',3], 8:['shop','Werkstatt'],
   10:['card','Aktionskarte'], 12:['skip','Panne'], 14:['shortcut','↗ 19',19], 16:['back','−2',-2],
   19:['card','Aktionskarte'], 21:['boost','+2',2], 23:['skip','Panne'], 25:['card','Aktionskarte'],
@@ -9,7 +9,22 @@ const fields = {
   35:['skip','Panne'], 38:['card','Aktionskarte'], 40:['shop','Werkstatt'], 42:['boost','+2',2],
   44:['card','Aktionskarte'], 46:['finish','Ziel']
 };
-const shops = Object.keys(fields).map(Number).filter(pos=>fields[pos][0]==='shop');
+const grammarAfter=[4,17,24,32,41];
+const grammarQuestions=[
+  ['She ___ to school every day.','walks','walk','is walk','Bei she bekommt das Verb im Simple Present ein -s.'],
+  ['Look! The dog ___ in the garden.','is running','runs','run','Für die Tätigkeit, die gerade abläuft, passt is + running.'],
+  ['Yesterday, Mia ___ her keys.','lost','loses','has lost','Yesterday bezeichnet einen abgeschlossenen Zeitpunkt in der Vergangenheit.'],
+  ['___ your brother play football on Fridays?','Does','Do','Is','Für Fragen im Simple Present steht bei your brother (he) das Hilfsverb does.'],
+  ['We ___ TV at the moment.','are watching','is watching','watch','Mit we heißt die Verlaufsform are watching.'],
+  ['Last Saturday, we ___ to the cinema.','went','go','goed','Die Vergangenheitsform von go lautet went.'],
+  ['Tom ___ like carrots.','does not','do not','is not','Im Simple Present wird bei Tom (he) mit does not + Grundform verneint.'],
+  ['Listen! Someone ___ at the door.','is knocking','knock','are knocking','Someone steht im Singular. Die Handlung passiert gerade.'],
+  ['___ you see the film last night?','Did','Do','Were','Für Fragen im Simple Past steht did vor dem Subjekt, gefolgt von der Grundform.'],
+  ['My parents usually ___ coffee in the morning.','drink','drinks','is drinking','Usually beschreibt eine Gewohnheit. Bei my parents steht die Grundform.'],
+  ['I ___ my homework right now.','am doing','are doing','does','Mit I heißt die Verlaufsform am doing.'],
+  ['He ___ his bike to school yesterday.','rode','rides','rided','Die unregelmäßige Vergangenheitsform von ride ist rode.']
+];
+let end, fields, shops, cellNodes, grammarPositions, grammarDeck;
 const upgrades = {
   motor:['Sportmotor','+1 auf deine Würfelbewegung.'],
   double:['Doppelzündung','Zwei Würfel, der höhere zählt.'],
@@ -37,7 +52,7 @@ const cards = {
   failure:['Kolbenfresser','Sofort drei Felder zurück.']
 };
 const vehicles=['Badewanne','Werkzeugwagen','Wurstwagen','Kofferflitzer','Postkutsche','Kaffeekanne'];
-const specialNames={card:'Kartenfeld',shop:'Werkstatt',skip:'Panne',back:'Zurück',boost:'Vorwärts',shortcut:'Abkürzung',start:'Start',finish:'Ziel'};
+const specialNames={card:'Kartenfeld',shop:'Werkstatt',skip:'Panne',back:'Zurück',boost:'Vorwärts',shortcut:'Abkürzung',start:'Start',finish:'Ziel',grammar:'Englische Grammatik'};
 const before=['skip','shell','teleport','drift','pit','wrench','grab'];
 const after=['turbo','extra','gas','desperate'];
 let players, current, oil, deck, phase, spent, roll, generation=0;
@@ -75,24 +90,49 @@ for(const outline of curveJoints){
   jointContext.stroke(path);
 }
 track.append(joints);
-const cellNodes=Array.from({length:end+1},(_,pos)=>{
-  const e=document.createElement('div');
-  const rung=Math.floor(pos/12), step=pos%12;
-  const row=roadRows[rung];
-  const [x,y]=step===11?row.bend:[row.xs[step],row.y];
-  e.style.left=(x/15.36)+'%';
-  e.style.top=(y/10.24)+'%';
-  e.className='cell';
-  const [kind,label]=fields[pos]??['normal',''];
-  e.dataset.kind=kind;
-  e.dataset.direction=step===11?'down':rung%2?'left':'right';
-  if (step===10 && rung<3) e.dataset.corner=rung%2?'outer-tl':'outer-tr';
-  if (step===0 && rung>0) e.dataset.corner=rung%2?'outer-br':'outer-bl';
-  e.title=[String(pos),specialNames[kind],label].filter(Boolean).join(' · ');
-  e.setAttribute('aria-label',e.title);
-  track.append(e);
-  return e;
-});
+function boardPosition(pos){
+  const row=roadRows[Math.floor(pos/12)],step=pos%12;
+  return step===11?row.bend:[row.xs[step],row.y];
+}
+function buildTrack(grammar){
+  const route=[], positions=[];
+  for(let base=0;base<=baseEnd;base++){
+    positions.push(route.length);
+    route.push({base,coordinates:boardPosition(base)});
+    if(grammar&&grammarAfter.includes(base)){
+      const next=boardPosition(base+1);
+      route.push({coordinates:boardPosition(base).map((value,index)=>(value+next[index])/2)});
+    }
+  }
+  end=route.length-1;
+  fields={};
+  grammarPositions=[];
+  cellNodes=route.map(({base,coordinates:[x,y]},pos)=>{
+    const e=document.createElement('div');
+    const rung=Math.floor(base/12), step=base%12;
+    e.style.left=(x/15.36)+'%';
+    e.style.top=(y/10.24)+'%';
+    e.className='cell';
+    if(base===undefined){
+      fields[pos]=['grammar','EN'];
+      grammarPositions.push(pos);
+    }else if(baseFields[base]){
+      const [kind,label,value]=baseFields[base];
+      fields[pos]=kind==='shortcut'?[kind,'↗ '+positions[value],positions[value]]:[kind,label,value];
+    }
+    const [kind,label]=fields[pos]??['normal',''];
+    e.dataset.kind=kind;
+    e.dataset.direction=step===11?'down':Math.floor((base??route[pos-1].base)/12)%2?'left':'right';
+    if (step===10 && rung<3) e.dataset.corner=rung%2?'outer-tl':'outer-tr';
+    if (step===0 && rung>0) e.dataset.corner=rung%2?'outer-br':'outer-bl';
+    e.title=[String(pos),specialNames[kind],label].filter(Boolean).join(' · ');
+    e.setAttribute('aria-label',e.title);
+    return e;
+  });
+  shops=Object.keys(fields).map(Number).filter(pos=>fields[pos][0]==='shop');
+  track.replaceChildren(joints,...cellNodes);
+  track.setAttribute('aria-label','Rennstrecke mit '+route.length+' Feldern vom Start bis zum Ziel');
+}
 const sprites=vehicles.map((_,index)=>`race-wagon-${index+1}.png`);
 const alternateHues=[110,220,55,165,280];
 function wagonColor({vehicle},index){
@@ -141,6 +181,8 @@ $('driver-mode').onchange=names;
 names();
 function start(){
   generation++;
+  buildTrack($('grammar-mode').checked);
+  grammarDeck=[];
   const mode=$('driver-mode').value;
   players=driverSettings.slice(0,Number($('count').value)).map((settings,i)=>({
     id:i,name:settings.name.trim()||vehicles[settings.vehicle],vehicle:settings.vehicle,
@@ -193,7 +235,7 @@ function render(message){
       icon.style.backgroundImage='url('+motifImage(fieldMotifs[kind])+')';
       sign.append(icon);
     }
-    if(['boost','back','shortcut'].includes(kind))sign.append(label);
+    if(['boost','back','shortcut','grammar'].includes(kind))sign.append(label);
     sign.setAttribute('aria-hidden','true');
     const slick=document.createElement('span');
     const oilPending=present.some(player=>player.pendingOil===pos);
@@ -647,9 +689,32 @@ async function animateTravel(p,to,continuous){
     if(original)original.style.visibility='';
   }
 }
+function shuffled(items){
+  const result=[...items];
+  for(let i=result.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [result[i],result[j]]=[result[j],result[i]];
+  }
+  return result;
+}
+async function grammarStep(p){
+  if(p.computer)return 0;
+  if(!grammarDeck.length)grammarDeck=shuffled(grammarQuestions);
+  const [sentence,answer,wrongA,wrongB,reason]=grammarDeck.pop();
+  const options=shuffled([answer,wrongA,wrongB]).map(text=>[text,text]);
+  const correct=await choose('Grammatik · '+sentence,options)===answer;
+  const feedback=correct?'Richtig · ein Feld vor.':'Falsch · ein Feld zurück.';
+  await choose(feedback+' '+answer+' — '+reason,[[true,'Weiterfahren']]);
+  return correct?1:-1;
+}
 async function move(pos,continuous,seen){
   const p=active(),from=p.pos,token=generation;
-  const destination=landing(p,Math.max(0,Math.min(end,pos)),from);
+  const target=landing(p,Math.max(0,Math.min(end,pos)),from);
+  const direction=Math.sign(target-from);
+  const candidates=direction<0?[...grammarPositions].reverse():grammarPositions;
+  const grammar=candidates.find(field=>!seen.has('grammar:'+field)&&field!==from&&
+    (field===target||(continuous&&(field-from)*direction>0&&(target-field)*direction>0)));
+  const destination=grammar??target;
   await animateTravel(p,destination,continuous);
   if(token!==generation)return;
   activateOil(p,destination);
@@ -660,11 +725,35 @@ async function move(pos,continuous,seen){
     for(const rival of players.filter(q=>q!==p&&q.pos>=from&&q.pos<p.pos&&q.mods.has('alarm')&&!q.alarm)){
       if(p.skip)break;
       const use=await choose(rival.name+': Überholalarm einsetzen?',[[true,'Auslösen'],[false,'Aufheben']],{player:rival});
+      if(token!==generation)return;
       if(use){rival.alarm=true;await pause(p,'Überholalarm')}
     }
     for(const shop of shops)if(shop>from&&shop<p.pos)await garage(p,shop);
   }
-  if(p.pos===from||seen.has(p.pos))return;
+  if(grammar!==undefined){
+    seen.add('grammar:'+grammar);
+    const adjustment=await grammarStep(p);
+    if(token!==generation)return;
+    const remaining=grammar===target?0:pos-grammar;
+    if(adjustment){
+      const adjusted=p.pos+adjustment;
+      await animateTravel(p,adjusted,true);
+      if(token!==generation)return;
+      activateOil(p,adjusted);
+      p.pos=adjusted;
+      render('Feld '+p.pos+' erreicht.');
+    }
+    if(remaining&&p.pos!==end){
+      if(remaining>0&&fields[p.pos]?.[0]==='shop')await garage(p,p.pos);
+      if(token!==generation)return;
+      return move(p.pos+remaining,true,seen);
+    }
+    return resolveField(p,seen);
+  }
+  if(p.pos!==from)return resolveField(p,seen);
+}
+async function resolveField(p,seen){
+  if(p.pos===end||seen.has(p.pos))return;
   seen.add(p.pos);
   if(oil.has(p.pos)&&oil.get(p.pos)!==p.id){
     oil.delete(p.pos);

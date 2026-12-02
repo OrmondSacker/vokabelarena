@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kurvenchaos · Vokabelarena</title>
-<link rel="stylesheet" href="race.css?v=wald17">
+<link rel="stylesheet" href="race.css?v=wald18">
 <main>
 <header><a href="index.html">← Vokabelarena</a><h1>Kurvenchaos</h1><button id="restart" hidden>Neues Rennen</button></header>
 <form id="setup">
@@ -13,6 +13,7 @@
     <option value="mixed" selected>Menschen und Computer mischen</option>
   </select></label>
   <label>Anzahl der Wagen <select id="count"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+  <label><input id="grammar-mode" type="checkbox"> Englische Grammatik aktivieren</label>
   <p>Wähle für jeden Startplatz einen Wagen. Gleiche Wagen bekommen unterschiedliche Farben.</p>
   <div id="names"></div>
   <button>Rennen starten</button>
@@ -25,7 +26,7 @@
   <p id="dice-result" role="status"></p>
   <div id="dice-actions"></div>
 </section>
-<aside><h2>Rangliste</h2><ol id="standings"></ol><details><summary>Streckenfelder</summary><p>🃏 Karte · 🔧 Werkstatt · ❗ Panne · ↗ Abkürzung · + / − Zusatzbewegung</p><p>Werkstätten zählen auch beim Vorbeifahren. Abkürzungen beginnen auf dem markierten Feld.</p></details></aside></div>
+<aside><h2>Rangliste</h2><ol id="standings"></ol><details><summary>Streckenfelder</summary><p>🃏 Karte · 🔧 Werkstatt · ❗ Panne · ↗ Abkürzung · + / − Zusatzbewegung</p><p>Werkstätten zählen auch beim Vorbeifahren. Abkürzungen beginnen auf dem markierten Feld.</p><p>EN · Im Grammatikmodus bei Ankunft und beim Überfahren beantworten. Richtig: ein Feld vor. Falsch: ein Feld zurück. Computergegner fahren ohne Aufgabe weiter.</p></details></aside></div>
 <div class="controls"><div><strong id="turn"></strong><p id="status" role="status"></p></div><div id="choices"></div><div class="hand-panel"><h2>Deine Handkarten</h2><div id="hand" aria-label="Aktionskarten"></div></div></div>
 </div>
 <dialog id="card-reveal" aria-labelledby="reveal-mode reveal-name" aria-describedby="reveal-description">
@@ -43,5 +44,5 @@
 </dialog>
 </section>
 </main>
-<script src="race.js?v=wald20"></script>
+<script src="race.js?v=wald21"></script>
 </html>
