@@ -17,7 +17,11 @@ main{max-width:1440px;padding:clamp(8px,2vw,24px)}
 header{padding-bottom:8px;border-bottom:2px solid #34485b}
 h1{letter-spacing:-.045em;text-shadow:0 3px #58382d}
 #setup{min-height:360px;max-width:none;padding:clamp(14px,3vw,36px);background:linear-gradient(90deg,#131e31 0%,#131e31d9 33%,#131e3110 100%),url(race-cover.jpg) center / cover}
-#setup #names{max-width:480px}
+#setup #names{max-width:720px}
+.start-slot{padding:10px 12px;border:1px solid #6783a0;border-radius:6px;background:#18233a}
+.start-slot h2{margin:0 0 .45rem;font-size:1rem}
+.start-slot select{display:block;width:100%}
+.start-wagon-preview{display:block;width:100%;height:68px;object-fit:contain}
 #driver-mode{border-color:#ffc74f;max-width:100%}
 #setup #names input[type="checkbox"]{width:1.15rem;height:1.15rem;margin:0 .35rem 0 0;vertical-align:middle;accent-color:#ffc74f}
 .layout{gap:clamp(8px,1.35vw,20px)}

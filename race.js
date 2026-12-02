@@ -41,7 +41,7 @@ const specialNames={card:'Kartenfeld',shop:'Werkstatt',skip:'Panne',back:'Zurüc
 const before=['skip','shell','teleport','drift','pit','wrench','grab'];
 const after=['turbo','extra','gas','desperate'];
 let players, current, oil, deck, phase, spent, roll, generation=0;
-const driverSettings=[];
+const driverSettings=vehicles.map((_,vehicle)=>({name:'',computer:false,vehicle}));
 const active=()=>players[current];
 const d6=()=>1+Math.floor(Math.random()*6);
 const track=$('track');
@@ -96,13 +96,29 @@ const cellNodes=Array.from({length:end+1},(_,pos)=>{
 const sprites=vehicles.map((_,index)=>`race-wagon-${index+1}.png`);
 function names(){
   const mode=$('driver-mode').value;
-  $('names').replaceChildren(...vehicles.slice(0,Number($('count').value)).map((name,i)=>{
-    const settings=driverSettings[i]??={name,computer:false};
+  $('names').replaceChildren(...driverSettings.slice(0,Number($('count').value)).map((settings,i)=>{
     const row=document.createElement('div');
-    const label=document.createElement('label');label.textContent='Wagen '+(i+1);
+    row.className='start-slot';
+    const heading=document.createElement('h2');heading.textContent='Startplatz '+(i+1);
+    const label=document.createElement('label');label.textContent='Name';
     const input=document.createElement('input');input.value=settings.name;input.maxLength=24;
     input.oninput=()=>{settings.name=input.value};
-    label.append(input);row.append(label);
+    input.placeholder=vehicles[settings.vehicle];
+    label.append(input);row.append(heading,label);
+    const vehicleLabel=document.createElement('label');vehicleLabel.textContent='Wagen';
+    const select=document.createElement('select');select.id='start-wagon-'+i;
+    for(const [index,name] of vehicles.entries())select.add(new Option(name,String(index)));
+    select.value=String(settings.vehicle);
+    select.onchange=()=>{
+      const selected=Number(select.value);
+      const previousDriver=driverSettings.find(driver=>driver.vehicle===selected);
+      [settings.vehicle,previousDriver.vehicle]=[selected,settings.vehicle];
+      names();
+      $(select.id).focus();
+    };
+    const preview=new Image();preview.className='start-wagon-preview';
+    preview.src=sprites[settings.vehicle];preview.alt='';
+    vehicleLabel.append(select);row.append(vehicleLabel,preview);
     if(i>0&&mode==='mixed'){
       const driver=document.createElement('label');
       const checkbox=document.createElement('input');
@@ -120,7 +136,7 @@ function start(){
   generation++;
   const mode=$('driver-mode').value;
   players=driverSettings.slice(0,Number($('count').value)).map((settings,i)=>({
-    id:i,name:settings.name.trim()||vehicles[i],
+    id:i,name:settings.name.trim()||vehicles[settings.vehicle],vehicle:settings.vehicle,
     computer:i>0&&(mode==='solo'||(mode==='mixed'&&settings.computer)),
     pos:0,hand:[],mods:new Set(),shops:new Set(),skip:false,alarm:false
   }));
@@ -147,7 +163,7 @@ function render(message){
     const li=document.createElement('li');li.textContent=player.name+(player.computer?' (Computer)':'')+' · '+player.pos+'/'+end+(player.skip?' · Panne':'');
     const info=document.createElement('small');info.textContent=player.hand.length+'/'+limit(player)+' Karten'+([...player.mods].map(m=>upgrades[m][0]).length?' · '+[...player.mods].map(m=>upgrades[m][0]).join(', '):'');
     const portrait=new Image();
-    portrait.src=sprites[player.id];portrait.alt='';
+    portrait.src=sprites[player.vehicle];portrait.alt='';
     li.prepend(portrait);
     li.classList.toggle('leading-turn',player===active());
     li.append(info);return li;
@@ -178,7 +194,7 @@ function render(message){
     slick.title=oilPending&&!oil.has(pos)?'Öl vorbereitet · wird nach der Abfahrt aktiv':'Ölfleck';
     el.replaceChildren(number,sign,slick);
     for(const player of present){
-      const img=new Image();img.className='wagon';img.dataset.player=player.id;img.src=sprites[player.id];img.alt=player.id===1?player.name+' mit Roboter am Steuer':player.name;img.title=img.alt;img.classList.toggle('driver-turn',player===active());group.append(img);
+      const img=new Image();img.className='wagon';img.dataset.player=player.id;img.src=sprites[player.vehicle];img.alt=player.name+' · '+vehicles[player.vehicle];img.title=img.alt;img.classList.toggle('driver-turn',player===active());group.append(img);
     }
     el.append(group);
   }
@@ -608,7 +624,7 @@ async function animateTravel(p,to,continuous){
   const sprite=new Image();
   sprite.className='travel-wagon';
   sprite.alt='';
-  sprite.src=sprites[p.id];
+  sprite.src=sprites[p.vehicle];
   track.append(sprite);
   const frames=travelFrames(from,to,continuous);
   if(!sprite.animate){sprite.remove();return;}
