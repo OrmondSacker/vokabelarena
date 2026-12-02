@@ -94,6 +94,15 @@ const cellNodes=Array.from({length:end+1},(_,pos)=>{
   return e;
 });
 const sprites=vehicles.map((_,index)=>`race-wagon-${index+1}.png`);
+const alternateHues=[110,220,55,165,280];
+function wagonColor({vehicle},index){
+  const earlier=driverSettings.slice(0,index).filter(driver=>driver.vehicle===vehicle).length;
+  return earlier?`sepia(.35) saturate(1.7) hue-rotate(${alternateHues[earlier-1]}deg)`:'hue-rotate(0deg)';
+}
+function setWagonImage(image,vehicle,color){
+  image.src=sprites[vehicle];
+  image.style.setProperty('--wagon-color',color);
+}
 function names(){
   const mode=$('driver-mode').value;
   $('names').replaceChildren(...driverSettings.slice(0,Number($('count').value)).map((settings,i)=>{
@@ -110,14 +119,12 @@ function names(){
     for(const [index,name] of vehicles.entries())select.add(new Option(name,String(index)));
     select.value=String(settings.vehicle);
     select.onchange=()=>{
-      const selected=Number(select.value);
-      const previousDriver=driverSettings.find(driver=>driver.vehicle===selected);
-      [settings.vehicle,previousDriver.vehicle]=[selected,settings.vehicle];
+      settings.vehicle=Number(select.value);
       names();
       $(select.id).focus();
     };
     const preview=new Image();preview.className='start-wagon-preview';
-    preview.src=sprites[settings.vehicle];preview.alt='';
+    setWagonImage(preview,settings.vehicle,wagonColor(settings,i));preview.alt='';
     vehicleLabel.append(select);row.append(vehicleLabel,preview);
     if(i>0&&mode==='mixed'){
       const driver=document.createElement('label');
@@ -137,6 +144,7 @@ function start(){
   const mode=$('driver-mode').value;
   players=driverSettings.slice(0,Number($('count').value)).map((settings,i)=>({
     id:i,name:settings.name.trim()||vehicles[settings.vehicle],vehicle:settings.vehicle,
+    color:wagonColor(settings,i),
     computer:i>0&&(mode==='solo'||(mode==='mixed'&&settings.computer)),
     pos:0,hand:[],mods:new Set(),shops:new Set(),skip:false,alarm:false
   }));
@@ -163,7 +171,7 @@ function render(message){
     const li=document.createElement('li');li.textContent=player.name+(player.computer?' (Computer)':'')+' · '+player.pos+'/'+end+(player.skip?' · Panne':'');
     const info=document.createElement('small');info.textContent=player.hand.length+'/'+limit(player)+' Karten'+([...player.mods].map(m=>upgrades[m][0]).length?' · '+[...player.mods].map(m=>upgrades[m][0]).join(', '):'');
     const portrait=new Image();
-    portrait.src=sprites[player.vehicle];portrait.alt='';
+    setWagonImage(portrait,player.vehicle,player.color);portrait.alt='';
     li.prepend(portrait);
     li.classList.toggle('leading-turn',player===active());
     li.append(info);return li;
@@ -194,7 +202,7 @@ function render(message){
     slick.title=oilPending&&!oil.has(pos)?'Öl vorbereitet · wird nach der Abfahrt aktiv':'Ölfleck';
     el.replaceChildren(number,sign,slick);
     for(const player of present){
-      const img=new Image();img.className='wagon';img.dataset.player=player.id;img.src=sprites[player.vehicle];img.alt=player.name+' · '+vehicles[player.vehicle];img.title=img.alt;img.classList.toggle('driver-turn',player===active());group.append(img);
+      const img=new Image();img.className='wagon';img.dataset.player=player.id;setWagonImage(img,player.vehicle,player.color);img.alt=player.name+' · '+vehicles[player.vehicle];img.title=img.alt;img.classList.toggle('driver-turn',player===active());group.append(img);
     }
     el.append(group);
   }
@@ -624,7 +632,7 @@ async function animateTravel(p,to,continuous){
   const sprite=new Image();
   sprite.className='travel-wagon';
   sprite.alt='';
-  sprite.src=sprites[p.vehicle];
+  setWagonImage(sprite,p.vehicle,p.color);
   track.append(sprite);
   const frames=travelFrames(from,to,continuous);
   if(!sprite.animate){sprite.remove();return;}

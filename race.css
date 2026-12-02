@@ -5,7 +5,7 @@ header{display:flex;align-items:center;gap:16px;margin-bottom:12px;flex-wrap:wra
 #track{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(7,minmax(28px,1fr));height:clamp(265px,56vh,540px);background:radial-gradient(ellipse at 74% 0%,#c28561,transparent 58%),repeating-linear-gradient(132deg,#193f35 0 15px,#183a32 15px 30px);border:3px solid #4d6157;border-radius:8px;padding:7px;gap:2px}
 .cell{position:relative;border:2px solid #77564d;border-top-color:#ffdb9b;background:#e7b486;color:#221d2d;box-shadow:inset 0 -4px #0003;border-radius:4px;padding:1px 3px;font-size:clamp(.57rem,1.45vw,.92rem);font-weight:800;min-width:0}
 .cell[data-kind=card]{background:#87b9ed}.cell[data-kind=shop]{background:#f4aa68}.cell[data-kind=skip],.cell[data-kind=back]{background:#d79293}.cell[data-kind=boost],.cell[data-kind=shortcut]{background:#8ecab2}.cell[data-kind=finish],.cell[data-kind=start]{background:#c1cf8c}.cell.active{outline:3px solid #fff790;z-index:1}
-.wagons{position:absolute;inset:29% 0 1%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 2px;pointer-events:none}.wagon{width:clamp(15px,4vw,52px);height:auto;image-rendering:pixelated;filter:drop-shadow(1px 2px #22182a)}.wagons.many .wagon{width:29%;max-height:52%;object-fit:contain}
+.wagons{position:absolute;inset:29% 0 1%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 2px;pointer-events:none}.wagon{width:clamp(15px,4vw,52px);height:auto;image-rendering:pixelated;filter:var(--wagon-color) drop-shadow(1px 2px #22182a)}.wagons.many .wagon{width:29%;max-height:52%;object-fit:contain}
 aside h2{font-size:1.05rem;margin:0}ol{padding-left:1.35em}li{margin:.45rem 0;overflow-wrap:anywhere}li small{display:block;color:#bdd1dc}details{font-size:.8rem}.controls{margin-top:12px;display:grid;grid-template-columns:minmax(140px,1fr) minmax(180px,1fr) 2fr;gap:10px;align-items:start}.controls p{margin:.25em 0;min-height:1.5em}#choices,#hand{display:flex;gap:6px;flex-wrap:wrap}#hand button{font-size:.83rem}#hand button small{display:block;max-width:15em}
 [hidden]{display:none!important}@media(max-width:700px){.layout,.controls{grid-template-columns:1fr}#track{height:clamp(245px,52vw,420px);padding:3px}aside ol{display:flex;flex-wrap:wrap;gap:6px 24px}header{gap:8px}main{padding:6px}}
 
@@ -21,7 +21,7 @@ h1{letter-spacing:-.045em;text-shadow:0 3px #58382d}
 .start-slot{padding:10px 12px;border:1px solid #6783a0;border-radius:6px;background:#18233a}
 .start-slot h2{margin:0 0 .45rem;font-size:1rem}
 .start-slot select{display:block;width:100%}
-.start-wagon-preview{display:block;width:100%;height:68px;object-fit:contain}
+.start-wagon-preview,#standings img{filter:var(--wagon-color)}.start-wagon-preview{display:block;width:100%;height:68px;object-fit:contain}
 #driver-mode{border-color:#ffc74f;max-width:100%}
 #setup #names input[type="checkbox"]{width:1.15rem;height:1.15rem;margin:0 .35rem 0 0;vertical-align:middle;accent-color:#ffc74f}
 .layout{gap:clamp(8px,1.35vw,20px)}
@@ -66,7 +66,7 @@ h1{letter-spacing:-.045em;text-shadow:0 3px #58382d}
 .wagon{width:84%;max-width:76px;max-height:100%;object-fit:contain}
 .cell[data-direction=left] .wagon{transform:scaleX(-1)}
 .wagons.many .wagon{width:32%;max-height:50%}
-.driver-turn{filter:drop-shadow(0 0 2px #ffffcd) drop-shadow(0 2px #22182a)}
+.driver-turn{filter:var(--wagon-color) drop-shadow(0 0 2px #ffffcd) drop-shadow(0 2px #22182a)}
 aside,.controls{background:linear-gradient(#253449,#18263b);border-color:#4a5d70;box-shadow:0 4px 0 #0b1421}
 aside h2,#turn{color:#ffdb9e}
 aside ol{padding-left:1.4em}
@@ -337,7 +337,7 @@ aside li img{width:39px;image-rendering:auto}
 #track .driver-turn.turn-pulse{animation:current-wagon-pulse 560ms ease-in-out 3;z-index:2}
 @keyframes current-wagon-pulse{
   0%,100%{scale:1}
-  50%{scale:1.28;filter:drop-shadow(0 0 6px #ffeb88) drop-shadow(0 2px #22182a)}
+  50%{scale:1.28;filter:var(--wagon-color) drop-shadow(0 0 6px #ffeb88) drop-shadow(0 2px #22182a)}
 }
 @media(prefers-reduced-motion:reduce){
   .is-rolling .race-die,#track .driver-turn.turn-pulse{animation:none}
@@ -391,7 +391,7 @@ aside li img{width:39px;image-rendering:auto}
 #track .travel-wagon{
   position:absolute;z-index:3;translate:-50% -56%;width:5.8%;height:8.4%;
   object-fit:contain;pointer-events:none;
-  filter:drop-shadow(0 2px #342130) drop-shadow(0 0 3px #ffde81);
+  filter:var(--wagon-color) drop-shadow(0 2px #342130) drop-shadow(0 0 3px #ffde81);
 }
 @media(min-width:701px){
   .layout{align-items:start}
