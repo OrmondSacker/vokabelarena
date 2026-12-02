@@ -9,7 +9,7 @@ const baseFields = {
   35:['skip','Panne'], 38:['card','Aktionskarte'], 40:['shop','Werkstatt'], 42:['boost','+2',2],
   44:['card','Aktionskarte'], 46:['finish','Ziel']
 };
-const grammarAfter=[4,17,24,32,41];
+const grammarAfter=[4,17,25,32,41];
 const grammarQuestions=[
   ['She ___ to school every day.','walks','walk','is walk','Bei she bekommt das Verb im Simple Present ein -s.'],
   ['Look! The dog ___ in the garden.','is running','runs','run','Für die Tätigkeit, die gerade abläuft, passt is + running.'],
@@ -98,21 +98,32 @@ function buildTrack(grammar){
   const route=[], positions=[];
   for(let base=0;base<=baseEnd;base++){
     positions.push(route.length);
-    route.push({base,coordinates:boardPosition(base)});
-    if(grammar&&grammarAfter.includes(base)){
-      const next=boardPosition(base+1);
-      route.push({coordinates:boardPosition(base).map((value,index)=>(value+next[index])/2)});
+    const [x,y]=boardPosition(base);
+    const pairStart=grammarAfter.includes(base);
+    const pairEnd=grammarAfter.includes(base-1);
+    if(!grammar||(!pairStart&&!pairEnd)){
+      route.push({base,coordinates:[x,y]});
+      continue;
     }
+    // Fit three equally wide cells into the space of two painted tiles.
+    const spacing=boardPosition(base+(pairStart?1:-1))[0]-x;
+    const width=Math.abs(spacing)*2/3;
+    route.push({base,coordinates:[x-spacing/6,y],width});
+    if(pairStart)route.push({coordinates:[x+spacing/2,y],width});
   }
   end=route.length-1;
   fields={};
   grammarPositions=[];
-  cellNodes=route.map(({base,coordinates:[x,y]},pos)=>{
+  cellNodes=route.map(({base,coordinates:[x,y],width},pos)=>{
     const e=document.createElement('div');
     const rung=Math.floor(base/12), step=base%12;
     e.style.left=(x/15.36)+'%';
     e.style.top=(y/10.24)+'%';
     e.className='cell';
+    if(width){
+      e.classList.add('grammar-segment');
+      e.style.setProperty('--segment-width',(width/15.36)+'%');
+    }
     if(base===undefined){
       fields[pos]=['grammar','EN'];
       grammarPositions.push(pos);
