@@ -24,20 +24,16 @@ h1{letter-spacing:-.045em;text-shadow:0 3px #58382d}
 .start-wagon-preview,#standings img{filter:var(--wagon-color)}.start-wagon-preview{display:block;width:100%;height:68px;object-fit:contain}
 #driver-mode{border-color:#ffc74f;max-width:100%}
 #grammar-mode{accent-color:#ffc74f}
-#track .cell.grammar-segment{
-  width:var(--segment-width);box-sizing:border-box;
-  background:repeating-linear-gradient(145deg,#97512310 0 1px,transparent 1px 5px),linear-gradient(#ffce86,#eaa061);
-  border:1px solid #a36940;
-}
-#track .cell.grammar-segment::before{display:none}
-#track .cell.grammar-segment[data-kind="grammar"]{
-  background:linear-gradient(#735196,#503272);border-color:#e3bbf2;color:#fff4bc;
+#track .cell[data-kind="grammar"]{
+  background:linear-gradient(#735196df,#503272df);
+  box-shadow:inset 0 0 0 1px #e3bbf2;
 }
 #track .cell[data-kind="grammar"] .field-sign{
   display:grid;place-items:center;inset:20% 0 0;transform:none;width:auto;height:auto;
   font-size:clamp(.45rem,1.3vw,.95rem);font-weight:900;color:#fff4bc;
 }
 #track .cell[data-kind="grammar"] .field-number{background:#e8c9f5;color:#3d2158}
+#track .cell[data-kind="grammar"].active{box-shadow:inset 0 0 0 1px #e3bbf2,0 0 12px #ffdd70}
 #setup #names input[type="checkbox"]{width:1.15rem;height:1.15rem;margin:0 .35rem 0 0;vertical-align:middle;accent-color:#ffc74f}
 .layout{gap:clamp(8px,1.35vw,20px)}
 #track{

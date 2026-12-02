@@ -1,6 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const baseEnd = 46;
+const end = 46;
 const baseFields = {
   0:['start','Start'], 3:['card','Aktionskarte'], 6:['boost','+3',3], 8:['shop','Werkstatt'],
   10:['card','Aktionskarte'], 12:['skip','Panne'], 14:['shortcut','↗ 19',19], 16:['back','−2',-2],
@@ -9,7 +9,7 @@ const baseFields = {
   35:['skip','Panne'], 38:['card','Aktionskarte'], 40:['shop','Werkstatt'], 42:['boost','+2',2],
   44:['card','Aktionskarte'], 46:['finish','Ziel']
 };
-const grammarAfter=[4,17,25,32,41];
+const grammarTiles=[4,17,26,32,41];
 const grammarQuestions=[
   ['She ___ to school every day.','walks','walk','is walk','Bei she bekommt das Verb im Simple Present ein -s.'],
   ['Look! The dog ___ in the garden.','is running','runs','run','Für die Tätigkeit, die gerade abläuft, passt is + running.'],
@@ -24,7 +24,8 @@ const grammarQuestions=[
   ['I ___ my homework right now.','am doing','are doing','does','Mit I heißt die Verlaufsform am doing.'],
   ['He ___ his bike to school yesterday.','rode','rides','rided','Die unregelmäßige Vergangenheitsform von ride ist rode.']
 ];
-let end, fields, shops, cellNodes, grammarPositions, grammarDeck;
+const shops=Object.keys(baseFields).map(Number).filter(pos=>baseFields[pos][0]==='shop');
+let fields, cellNodes, grammarPositions, grammarDeck;
 const upgrades = {
   motor:['Sportmotor','+1 auf deine Würfelbewegung.'],
   double:['Doppelzündung','Zwei Würfel, der höhere zählt.'],
@@ -95,54 +96,26 @@ function boardPosition(pos){
   return step===11?row.bend:[row.xs[step],row.y];
 }
 function buildTrack(grammar){
-  const route=[], positions=[];
-  for(let base=0;base<=baseEnd;base++){
-    positions.push(route.length);
-    const [x,y]=boardPosition(base);
-    const pairStart=grammarAfter.includes(base);
-    const pairEnd=grammarAfter.includes(base-1);
-    if(!grammar||(!pairStart&&!pairEnd)){
-      route.push({base,coordinates:[x,y]});
-      continue;
-    }
-    // Fit three equally wide cells into the space of two painted tiles.
-    const spacing=boardPosition(base+(pairStart?1:-1))[0]-x;
-    const width=Math.abs(spacing)*2/3;
-    route.push({base,coordinates:[x-spacing/6,y],width});
-    if(pairStart)route.push({coordinates:[x+spacing/2,y],width});
-  }
-  end=route.length-1;
-  fields={};
-  grammarPositions=[];
-  cellNodes=route.map(({base,coordinates:[x,y],width},pos)=>{
+  fields={...baseFields};
+  grammarPositions=grammar?grammarTiles:[];
+  for(const pos of grammarPositions)fields[pos]=['grammar','EN'];
+  cellNodes=Array.from({length:end+1},(_,pos)=>{
     const e=document.createElement('div');
-    const rung=Math.floor(base/12), step=base%12;
+    const [x,y]=boardPosition(pos);
+    const rung=Math.floor(pos/12), step=pos%12;
     e.style.left=(x/15.36)+'%';
     e.style.top=(y/10.24)+'%';
     e.className='cell';
-    if(width){
-      e.classList.add('grammar-segment');
-      e.style.setProperty('--segment-width',(width/15.36)+'%');
-    }
-    if(base===undefined){
-      fields[pos]=['grammar','EN'];
-      grammarPositions.push(pos);
-    }else if(baseFields[base]){
-      const [kind,label,value]=baseFields[base];
-      fields[pos]=kind==='shortcut'?[kind,'↗ '+positions[value],positions[value]]:[kind,label,value];
-    }
     const [kind,label]=fields[pos]??['normal',''];
     e.dataset.kind=kind;
-    e.dataset.direction=step===11?'down':Math.floor((base??route[pos-1].base)/12)%2?'left':'right';
+    e.dataset.direction=step===11?'down':rung%2?'left':'right';
     if (step===10 && rung<3) e.dataset.corner=rung%2?'outer-tl':'outer-tr';
     if (step===0 && rung>0) e.dataset.corner=rung%2?'outer-br':'outer-bl';
     e.title=[String(pos),specialNames[kind],label].filter(Boolean).join(' · ');
     e.setAttribute('aria-label',e.title);
     return e;
   });
-  shops=Object.keys(fields).map(Number).filter(pos=>fields[pos][0]==='shop');
   track.replaceChildren(joints,...cellNodes);
-  track.setAttribute('aria-label','Rennstrecke mit '+route.length+' Feldern vom Start bis zum Ziel');
 }
 const sprites=vehicles.map((_,index)=>`race-wagon-${index+1}.png`);
 const alternateHues=[110,220,55,165,280];
