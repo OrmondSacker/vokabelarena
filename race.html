@@ -3,10 +3,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kurvenchaos · Vokabelarena</title>
-<link rel="stylesheet" href="race.css?v=wald13">
+<link rel="stylesheet" href="race.css?v=wald15">
 <main>
-<header><a href="./">← Vokabelarena</a><h1>Kurvenchaos</h1><button id="restart" hidden>Neues Rennen</button></header>
-<form id="setup"><label>Anzahl der Wagen <select id="count"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label><div id="names"></div><button>Rennen starten</button></form>
+<header><a href="index.html">← Vokabelarena</a><h1>Kurvenchaos</h1><button id="restart" hidden>Neues Rennen</button></header>
+<form id="setup">
+  <label>Spielmodus <select id="driver-mode">
+    <option value="local">Alle fahren selbst</option>
+    <option value="solo">Gegen Computergegner</option>
+    <option value="mixed" selected>Menschen und Computer mischen</option>
+  </select></label>
+  <label>Anzahl der Wagen <select id="count"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+  <div id="names"></div>
+  <button>Rennen starten</button>
+</form>
 <section id="race" hidden>
 <div class="layout"><div id="track" aria-label="Rennstrecke mit 47 Feldern vom Start bis zum Ziel"></div><div class="race-sidebar">
 <section class="dice-panel" aria-labelledby="dice-title">
@@ -33,6 +42,5 @@
 </dialog>
 </section>
 </main>
-<script src="race-art.js?v=wald5"></script>
-<script src="race.js?v=wald15"></script>
+<script src="race.js?v=wald18"></script>
 </html>

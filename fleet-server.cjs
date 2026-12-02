@@ -13,7 +13,20 @@ const addresses = Object.values(os.networkInterfaces()).flat()
   .filter(entry => entry.family === "IPv4" && !entry.internal).map(entry => entry.address);
 const publicAddress = process.env.FLEET_ADDRESS || addresses[0] || "127.0.0.1";
 const rooms = new Map();
-const files = new Map([["/","index.html"],["/index.html","index.html"],["/fleet.js","fleet.js"],["/qrcode.js","qrcode.js"],["/result-art.css","result-art.css"],["/golf.js","golf.js"],["/golf-art.css","golf-art.css"],["/audio-voices.js","audio-voices.js"],["/maze.js","maze.js"],["/maze.css","maze.css"]]);
+const assets = [
+  "index.html", "fleet.js", "qrcode.js", "result-art.css", "golf.js", "golf-art.css",
+  "audio-voices.js", "maze.js", "maze.css",
+  "race.html", "race.js", "race.css", "race-board.png", "race-cover.jpg",
+  ...Array.from({length:6}, (_, i) => "race-wagon-"+(i+1)+".png")
+];
+const files = new Map([["/","index.html"], ...assets.map(file => ["/"+file,file])]);
+const contentTypes = {
+  ".html":"text/html; charset=utf-8",
+  ".js":"text/javascript; charset=utf-8",
+  ".css":"text/css; charset=utf-8",
+  ".png":"image/png",
+  ".jpg":"image/jpeg"
+};
 const idleLimit = 4 * 60 * 60 * 1000;
 const moderatorUrl = "http://127.0.0.1:"+port+"/moderation";
 
@@ -47,7 +60,7 @@ const server = http.createServer(async (request,response) => {
     if (request.method === "GET" && files.has(endpoint)) {
       const file = files.get(endpoint);
       const data = await fs.promises.readFile(path.join(__dirname,file));
-      response.writeHead(200,{"Content-Type":file.endsWith(".js") ? "text/javascript; charset=utf-8" : file.endsWith(".css") ? "text/css; charset=utf-8" : "text/html; charset=utf-8",
+      response.writeHead(200,{"Content-Type":contentTypes[path.extname(file)],
         "Cache-Control":"no-cache","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"});
       response.end(data);
       return;

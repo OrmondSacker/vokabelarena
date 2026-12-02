@@ -37,11 +37,11 @@ const cards = {
   failure:['Kolbenfresser','Sofort drei Felder zurück.']
 };
 const vehicles=['Badewanne','Werkzeugwagen','Wurstwagen','Kofferflitzer','Postkutsche','Kaffeekanne'];
-const colors=['#31b8ad','#e55255','#f6be4d','#ae8bea','#78b854','#639bea'];
 const specialNames={card:'Kartenfeld',shop:'Werkstatt',skip:'Panne',back:'Zurück',boost:'Vorwärts',shortcut:'Abkürzung',start:'Start',finish:'Ziel'};
 const before=['skip','shell','teleport','drift','pit','wrench','grab'];
 const after=['turbo','extra','gas','desperate'];
 let players, current, oil, deck, phase, spent, roll, generation=0;
+const driverSettings=[];
 const active=()=>players[current];
 const d6=()=>1+Math.floor(Math.random()*6);
 const track=$('track');
@@ -93,56 +93,36 @@ const cellNodes=Array.from({length:end+1},(_,pos)=>{
   track.append(e);
   return e;
 });
-const sprites=vehicles.map((_,index)=>raceSprite(index,colors[index]));
-let robotSprite;
-function loadSprite(image,x,y,width,height){
-  const canvas=document.createElement('canvas');
-  canvas.width=128;
-  canvas.height=Math.round(128*height/width);
-  const ctx=canvas.getContext('2d');
-  ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(image,x,y,width,height,0,0,canvas.width,canvas.height);
-  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-  for(let i=3;i<pixels.data.length;i+=4)if(pixels.data[i]<96)pixels.data[i]=0;
-  ctx.putImageData(pixels,0,0);
-  return canvas.toDataURL();
-}
-const atlas=new Image();
-atlas.onload=()=>{
-  const cellWidth=atlas.naturalWidth/3;
-  const cellHeight=atlas.naturalHeight/2;
-  // Keep the full vehicle inside its atlas cell and crop the empty margins.
-  const bounds=[[26,79,453,375],[43,75,442,379],[20,44,469,413],
-    [24,97,452,357],[2,105,491,349],[8,48,477,405]];
-  bounds.forEach(([x,y,w,h],index)=>{
-    if(index===1&&robotSprite)return;
-    sprites[index]=loadSprite(atlas,(index%3+x/512)*cellWidth,(Math.floor(index/3)+y/512)*cellHeight,
-      w*cellWidth/512,h*cellHeight/512);
-  });
-  if(!$('race').hidden)render($('status').textContent);
-};
-atlas.src='race-vehicles.png';
-const robot=new Image();
-robot.onload=()=>{
-  const margin=Math.round(robot.naturalWidth*.085);
-  robotSprite=loadSprite(robot,margin,0,robot.naturalWidth-margin*2,robot.naturalHeight);
-  sprites[1]=robotSprite;
-  if(!$('race').hidden)render($('status').textContent);
-};
-robot.src='race-robot.png';
+const sprites=vehicles.map((_,index)=>`race-wagon-${index+1}.png`);
 function names(){
-  const values=[...$('names').querySelectorAll('input')].map(e=>e.value);
+  const mode=$('driver-mode').value;
   $('names').replaceChildren(...vehicles.slice(0,Number($('count').value)).map((name,i)=>{
+    const settings=driverSettings[i]??={name,computer:false};
+    const row=document.createElement('div');
     const label=document.createElement('label');label.textContent='Wagen '+(i+1);
-    const input=document.createElement('input');input.value=values[i]??name;input.maxLength=24;
-    label.append(input);return label;
+    const input=document.createElement('input');input.value=settings.name;input.maxLength=24;
+    input.oninput=()=>{settings.name=input.value};
+    label.append(input);row.append(label);
+    if(i>0&&mode==='mixed'){
+      const driver=document.createElement('label');
+      const checkbox=document.createElement('input');
+      checkbox.type='checkbox';checkbox.checked=settings.computer;
+      checkbox.onchange=()=>{settings.computer=checkbox.checked};
+      driver.append(checkbox,' Computergegner');row.append(driver);
+    }
+    return row;
   }));
 }
-$('count').onchange=names;names();
+$('count').onchange=names;
+$('driver-mode').onchange=names;
+names();
 function start(){
   generation++;
-  players=[...$('names').querySelectorAll('input')].map((input,i)=>({
-    id:i,name:input.value.trim()||vehicles[i],pos:0,hand:[],mods:new Set(),shops:new Set(),skip:false,alarm:false
+  const mode=$('driver-mode').value;
+  players=driverSettings.slice(0,Number($('count').value)).map((settings,i)=>({
+    id:i,name:settings.name.trim()||vehicles[i],
+    computer:i>0&&(mode==='solo'||(mode==='mixed'&&settings.computer)),
+    pos:0,hand:[],mods:new Set(),shops:new Set(),skip:false,alarm:false
   }));
   current=0;oil=new Map();deck=[];$('setup').hidden=true;$('race').hidden=false;$('restart').hidden=false;
   begin();
@@ -161,9 +141,10 @@ function draw(){
 }
 function render(message){
   $('status').textContent=message;
-  $('turn').textContent=phase==='finish'?active().name+' gewinnt!':active().name+' ist dran';
+  const driver=active().name+(active().computer?' (Computer)':'');
+  $('turn').textContent=phase==='finish'?driver+' gewinnt!':driver+' ist dran';
   $('standings').replaceChildren(...[...players].sort((a,b)=>b.pos-a.pos||a.id-b.id).map(player=>{
-    const li=document.createElement('li');li.textContent=player.name+' · '+player.pos+'/'+end+(player.skip?' · Panne':'');
+    const li=document.createElement('li');li.textContent=player.name+(player.computer?' (Computer)':'')+' · '+player.pos+'/'+end+(player.skip?' · Panne':'');
     const info=document.createElement('small');info.textContent=player.hand.length+'/'+limit(player)+' Karten'+([...player.mods].map(m=>upgrades[m][0]).length?' · '+[...player.mods].map(m=>upgrades[m][0]).join(', '):'');
     const portrait=new Image();
     portrait.src=sprites[player.id];portrait.alt='';
@@ -294,7 +275,7 @@ function cardIllustration(id){
   illustration.setAttribute('aria-hidden','true');
   return illustration;
 }
-function revealCard(id,mode,caption,buttonLabel='Weiter'){
+function revealCard(id,mode,caption,buttonLabel='Weiter',player=active()){
   const dialog=$('card-reveal');
   const [label,description]=id.startsWith('upgrade:')?upgrades[id.slice(8)]:cards[id];
   render(caption);
@@ -308,8 +289,13 @@ function revealCard(id,mode,caption,buttonLabel='Weiter'){
   $('reveal-icon').replaceChildren(cardIllustration(id));
   $('reveal-continue').textContent=buttonLabel;
   return new Promise(resolve=>{
-    dialog.addEventListener('close',resolve,{once:true});
+    let timer;
+    dialog.addEventListener('close',()=>{
+      clearTimeout(timer);
+      resolve();
+    },{once:true});
     dialog.showModal();
+    if(player.computer)timer=setTimeout(()=>dialog.close(),850);
   });
 }
 function cardKind(id){
@@ -351,11 +337,21 @@ function cardAvailability(id){
   if(['teleport','drift','pit'].includes(id))return 'Vor der Fahrt · ersetzt den Zug';
   return 'Vor oder nach deiner Fahrt spielbar';
 }
-function screen(message,choices){
+function computerLater(action){
+  const token=generation, expectedPhase=phase, player=active();
+  setTimeout(()=>{
+    if(token===generation&&phase===expectedPhase&&active()===player)action();
+  },550);
+}
+function screen(message,choices,automatic){
   render(message);
   $('choices').replaceChildren();
   $('hand').replaceChildren();
   $('dice-actions').replaceChildren();
+  if(automatic){
+    computerLater(automatic);
+    return;
+  }
   for(const [label,fn,description,primary,cardId] of choices){
     const diceAction=fn===throwDice||(phase==='rolled'&&primary);
     control(diceAction?'dice-actions':'choices',label,fn,description,primary,cardId);
@@ -371,15 +367,18 @@ function screen(message,choices){
     card.append(state);
   });
 }
-function choose(message,options,workshop=false){
+function choose(message,options,{player=active(),workshop=false,computerChoice=options[0][0]}={}){
   phase='prompt';
   const token=generation;
   return new Promise(resolve=>{
     $('choices').dataset.workshop=String(workshop);
-    screen(message,options.map(([key,label,description,cardId])=>[label,()=>{
-    if(token!==generation||phase!=='prompt')return;
-    phase='busy';$('dice-actions').replaceChildren();$('choices').replaceChildren();resolve(key);
-    },description,false,cardId]));
+    const select=key=>{
+      if(token!==generation||phase!=='prompt')return;
+      phase='busy';$('dice-actions').replaceChildren();$('choices').replaceChildren();resolve(key);
+    };
+    screen(message,options.map(([key,label,description,cardId])=>[
+      label,()=>select(key),description,false,cardId
+    ]),player.computer?()=>select(computerChoice):undefined);
     if(workshop)$('choices').querySelector('button')?.focus();
   });
 }
@@ -391,7 +390,7 @@ function begin(){
   $('dice-tray').replaceChildren();
   if(active().skip){
     active().skip=false;phase='skip';
-    screen('Dieser Wagen setzt einen Zug aus.',[['Weiter',next,'',true]]);
+    screen('Dieser Wagen setzt einen Zug aus.',[['Weiter',next,'',true]],active().computer?next:undefined);
   }else beginBefore();
   cellNodes[active().pos].querySelector('.driver-turn')?.classList.add('turn-pulse');
 }
@@ -439,23 +438,37 @@ async function throwDice(){
   roll=Math.max(...values)+bonus;
   if(bonus)$('dice-result').textContent+=' · Sportmotor +1';
   phase='rolled';
-  screen('Gewürfelt: '+values.join(' / ')+(bonus?' · Sportmotor +1':'')+' → '+roll+' Felder',[['Fahren · '+roll,()=>drive(roll),'',true]]);
+  const driveRoll=()=>drive(roll);
+  screen('Gewürfelt: '+values.join(' / ')+(bonus?' · Sportmotor +1':'')+' → '+roll+' Felder',
+    [['Fahren · '+roll,driveRoll,'',true]],active().computer?computerRoll(driveRoll):undefined);
+}
+function computerRoll(driveRoll){
+  const scores={turbo:2,extra:3.5,gas:roll,desperate:2*roll-4};
+  let best=0, action=driveRoll;
+  active().hand.forEach((id,index)=>{
+    if(!after.includes(id)||cardAvailability(id))return;
+    const score=scores[id];
+    if(score>best){best=score;action=()=>play(id,index)}
+  });
+  return roll>=end-active().pos?driveRoll:action;
 }
 function next(){current=(current+1)%players.length;begin()}
 const limit=p=>p.mods.has('bag')?3:2;
 async function trim(p){
   while(p.hand.length>limit(p)){
-    const i=await choose(p.name+' wirft eine Karte ab.',p.hand.map((k,i)=>[i,cards[k][0],cards[k][1],k]));
+    const discard=p.hand.indexOf('chain');
+    const i=await choose(p.name+' wirft eine Karte ab.',p.hand.map((k,i)=>[i,cards[k][0],cards[k][1],k]),
+      {player:p,computerChoice:Math.max(0,discard)});
     p.hand.splice(i,1);
   }
 }
 async function shield(p,message,kind){
   const options=p.hand.flatMap((id,i)=>id==='armor'||(kind==='oil'&&id==='chain')?[[i,cards[id][0],cards[id][1],id]]:[]);
   if(!options.length)return false;
-  const answer=await choose(p.name+': '+message,[...options,[-1,'Hinnehmen']]);
+  const answer=await choose(p.name+': '+message,[...options,[-1,'Hinnehmen']],{player:p});
   if(answer<0)return false;
   const [id]=p.hand.splice(answer,1);
-  await revealCard(id,'guard',p.name+' wehrt den Effekt ab.');return true;
+  await revealCard(id,'guard',p.name+' wehrt den Effekt ab.','Weiter',p);return true;
 }
 async function pause(p,message){
   if(!p.skip&&!(await shield(p,message)))p.skip=true;
@@ -495,8 +508,11 @@ async function play(id,i){
   const options=targets(id);
   let target;
   if(['skip','wrench','grab','teleport','drift','spill'].includes(id)){
+    const position=q=>typeof q==='number'?q:(q.q??q).pos;
+    const best=options.reduce((index,q,i)=>position(q)>position(options[index])?i:index,0);
     target=await choose('Ziel für '+cards[id][0]+' wählen.',[...options.map((q,index)=>[
-      index,typeof q==='number'?'Feld '+q:q.q?q.q.name+' · '+upgrades[q.mod][0]:q.name]),[-1,'Abbrechen']]);
+      index,typeof q==='number'?'Feld '+q:q.q?q.q.name+' · '+upgrades[q.mod][0]:q.name]),[-1,'Abbrechen']],
+      {computerChoice:best});
     if(target===-1){if(oldPhase==='parked')park();else beginBefore();return}
   }
   if(token!==generation)return;
@@ -544,7 +560,13 @@ function beginBefore(message='Würfle oder spiele eine verfügbare Karte.'){
   const options=[['Würfeln',throwDice,'',true]];
   if(active().mods.has('cruise'))options.push(['Tempomat · 4 Felder',()=>drive(4)]);
   armOil(beginBefore,options);
-  screen(message,options);
+  const p=active();
+  const canAdvance=id=>targets(id).some(q=>(typeof q==='number'?q:q.pos)>=p.pos+5);
+  const card=p.hand.findIndex(id=>['teleport','drift','pit'].includes(id)&&!cardAvailability(id)&&canAdvance(id));
+  const oilAction=options.find(([label])=>label==='Ölspender nutzen');
+  let action=card<0?throwDice:()=>play(p.hand[card],card);
+  if(oilAction&&players.some(rival=>rival.pos<p.pos))action=oilAction[1];
+  screen(message,options,p.computer?action:undefined);
 }
 async function garage(p,pos){
   if(p.shops.has(pos))return;
@@ -557,7 +579,10 @@ async function garage(p,pos){
     [available[i],available[pick]]=[available[pick],available[i]];
   }
   const offered=available.slice(0,count);
-  p.mods.add(await choose(p.name+' wählt ein Upgrade.',offered.map(([id,[name,desc]])=>[id,name,desc,'upgrade:'+id]),true));
+  const priority=['double','motor','alarm','bumper','bag','cruise','oil'];
+  const preferred=priority.find(id=>offered.some(([key])=>key===id));
+  p.mods.add(await choose(p.name+' wählt ein Upgrade.',offered.map(([id,[name,desc]])=>[id,name,desc,'upgrade:'+id]),
+    {player:p,workshop:true,computerChoice:preferred}));
 }
 function landing(p,pos,from){
   const direction=Math.sign(pos-from);
@@ -610,7 +635,7 @@ async function move(pos,continuous,seen){
   if(continuous&&p.pos>from){
     for(const rival of players.filter(q=>q!==p&&q.pos>=from&&q.pos<p.pos&&q.mods.has('alarm')&&!q.alarm)){
       if(p.skip)break;
-      const use=await choose(rival.name+': Überholalarm einsetzen?',[[true,'Auslösen'],[false,'Aufheben']]);
+      const use=await choose(rival.name+': Überholalarm einsetzen?',[[true,'Auslösen'],[false,'Aufheben']],{player:rival});
       if(use){rival.alarm=true;await pause(p,'Überholalarm')}
     }
     for(const shop of shops)if(shop>from&&shop<p.pos)await garage(p,shop);
@@ -659,7 +684,10 @@ function park(message='Fahrt beendet.'){
   phase='parked';
   const options=[['Zug beenden',next,'',true]];
   armOil(park,options);
-  screen(message,options);
+  const p=active();
+  const card=p.hand.findIndex(id=>parkedActions.includes(id)&&!cardAvailability(id));
+  const action=card<0?options[0][1]:()=>play(p.hand[card],card);
+  screen(message,options,p.computer?action:undefined);
 }
 
 

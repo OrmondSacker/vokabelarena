@@ -702,7 +702,7 @@ sich erinnern;remember</textarea></label>
 <p id="phrasalStatus" role="status"></p><div id="phrasalOptions"></div>
 </fieldset><label>Abfragerichtung <select id="direction"><option value="0">Links → rechts</option><option value="1">Rechts → links</option><option value="mix">Gemischt (beide Richtungen)</option></select></label>
 <div class="stepActions">
-<button type="button" id="chooseGame">Weiter zur Spielauswahl</button> <a href="race.html">Kurvenchaos direkt starten</a>
+<button type="button" id="chooseGame">Weiter zur Spielauswahl</button> <a href="race.html?v=computer">Kurvenchaos direkt starten</a>
 <button type="button" id="applyVocabulary" hidden>Übernehmen und weiterspielen</button>
 <button type="button" id="cancelVocabulary" class="secondary" hidden>Zurück zur Partie</button>
 </div></div>
@@ -1709,7 +1709,7 @@ const gameCatalog = [
   {id:"fleet", title:"Schiffe versenken", description:"Zwei Flotten, Hinweise und Salven auf 10 × 10 Feldern."},
   {id:"golf", title:"Minigolf", description:"Vokabelserien bestimmen deinen Schlag.", position:"50% 50%"},
   {id:"maze", title:"Wörterlabyrinth", description:"Drei Schlüssel, fünf Worträtsel und verborgene Wege."},
-  {id:"race", title:"Kurvenchaos", description:"Würfelrennen mit Aktionskarten und Werkstätten.", href:"race.html"}
+  {id:"race", title:"Kurvenchaos", description:"Würfelrennen mit Aktionskarten, allein gegen den Computer oder in der Gruppe.", href:"race.html?v=computer"}
 ];
 
 let editingVocabulary = false;
